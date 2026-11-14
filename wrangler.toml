@@ -1,0 +1,7 @@
+name = "stock-bot"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+
+[[kv_namespaces]]
+binding = "STOCK_KV"
+id = "" # Task 8：執行 npx wrangler kv namespace create STOCK_KV 後填入

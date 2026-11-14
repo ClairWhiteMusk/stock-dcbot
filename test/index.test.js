@@ -1,0 +1,91 @@
+import { test, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('discord-interactions', async (orig) => ({ ...(await orig()), verifyKey: vi.fn() }));
+const { verifyKey } = await import('discord-interactions');
+const { createWorker } = await import('../src/index.js');
+const { mockFetch } = await import('./helpers.js');
+
+const env = { ALLOWED_USER_IDS: '111', DISCORD_PUBLIC_KEY: 'pk', DISCORD_APPLICATION_ID: 'app' };
+const req = (body) => new Request('https://bot.test/', {
+  method: 'POST',
+  headers: { 'X-Signature-Ed25519': 'sig', 'X-Signature-Timestamp': 'ts' },
+  body: JSON.stringify(body),
+});
+const cmd = (userId, name = 'tw') => ({ type: 2, token: 'tok', member: { user: { id: userId } }, data: { name } });
+const makeCtx = () => { const p = []; return { p, waitUntil: vi.fn((x) => p.push(x)) }; };
+
+beforeEach(() => { vi.mocked(verifyKey).mockResolvedValue(true); vi.unstubAllGlobals(); });
+
+test('簽章錯誤時回 401', async () => {
+  vi.mocked(verifyKey).mockResolvedValue(false);
+  const res = await createWorker({}).fetch(req({ type: 1 }), env, makeCtx());
+  expect(res.status).toBe(401);
+});
+
+test('不是 POST 時回 405', async () => {
+  const res = await createWorker({}).fetch(new Request('https://bot.test/'), env, makeCtx());
+  expect(res.status).toBe(405);
+});
+
+test('PING 回 type 1', async () => {
+  const res = await createWorker({}).fetch(req({ type: 1 }), env, makeCtx());
+  expect(await res.json()).toEqual({ type: 1 });
+});
+
+test('名單外的人收到只有自己看得到的無權限訊息', async () => {
+  const res = await createWorker({ tw: vi.fn() }).fetch(req(cmd('333')), env, makeCtx());
+  const body = await res.json();
+  expect(body.type).toBe(4);
+  expect(body.data.flags).toBe(64);
+  expect(body.data.content).toContain('無權限');
+});
+
+test('私訊裡（interaction.user）也能辨識使用者', async () => {
+  const handler = vi.fn(async () => ({ embeds: [] }));
+  mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
+  const res = await createWorker({ tw: handler }).fetch(
+    req({ type: 2, token: 'tok', user: { id: '111' }, data: { name: 'tw' } }), env, makeCtx());
+  expect((await res.json()).type).toBe(5);
+});
+
+test('名單內的人下指令時先回 type 5，再 PATCH 補上結果', async () => {
+  const handler = vi.fn(async () => ({ embeds: [{ title: 'x' }] }));
+  const f = mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
+  const ctx = makeCtx();
+  const res = await createWorker({ tw: handler }).fetch(req(cmd('111')), env, ctx);
+  expect((await res.json()).type).toBe(5);
+  expect(ctx.waitUntil).toHaveBeenCalled();
+  await Promise.all(ctx.p);
+  const [url, init] = f.mock.calls[0];
+  expect(url).toBe('https://discord.com/api/v10/webhooks/app/tok/messages/@original');
+  expect(init.method).toBe('PATCH');
+  expect(JSON.parse(init.body)).toEqual({ embeds: [{ title: 'x' }] });
+});
+
+test('未知指令回只有自己看得到的訊息', async () => {
+  const res = await createWorker({}).fetch(req(cmd('111', 'nope')), env, makeCtx());
+  const body = await res.json();
+  expect(body.data.flags).toBe(64);
+});
+
+test('handler 回傳 error 時送只有自己看得到的後續訊息，並刪掉原訊息', async () => {
+  const f = mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
+  const ctx = makeCtx();
+  await createWorker({ tw: async () => ({ error: '找不到「X」' }) }).fetch(req(cmd('111')), env, ctx);
+  await Promise.all(ctx.p);
+  const [u1, i1] = f.mock.calls[0];
+  expect(u1).toBe('https://discord.com/api/v10/webhooks/app/tok');
+  expect(i1.method).toBe('POST');
+  expect(JSON.parse(i1.body)).toEqual({ content: '找不到「X」', flags: 64 });
+  const [u2, i2] = f.mock.calls[1];
+  expect(u2).toBe('https://discord.com/api/v10/webhooks/app/tok/messages/@original');
+  expect(i2.method).toBe('DELETE');
+});
+
+test('handler 丟出例外時送「查詢失敗」', async () => {
+  const f = mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
+  const ctx = makeCtx();
+  await createWorker({ tw: async () => { throw new Error('boom'); } }).fetch(req(cmd('111')), env, ctx);
+  await Promise.all(ctx.p);
+  expect(JSON.parse(f.mock.calls[0][1].body).content).toBe('查詢失敗，請稍後再試');
+});

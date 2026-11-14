@@ -1,0 +1,44 @@
+const API = 'https://discord.com/api/v10';
+const EPHEMERAL = 64;
+
+const jsonResponse = (data) =>
+  new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
+
+export const getUserId = (interaction) => interaction.member?.user?.id ?? interaction.user?.id;
+
+export const ephemeral = (content) => jsonResponse({ type: 4, data: { content, flags: EPHEMERAL } });
+
+export const deferred = () => jsonResponse({ type: 5 });
+
+export const pong = () => jsonResponse({ type: 1 });
+
+const webhookUrl = (env, interaction) => `${API}/webhooks/${env.DISCORD_APPLICATION_ID}/${interaction.token}`;
+
+async function call(url, method, body) {
+  const init = { method, headers: { 'content-type': 'application/json' } };
+  if (body !== undefined) init.body = JSON.stringify(body);
+  const res = await fetch(url, init);
+  if (!res.ok) console.error(`Discord ${method} ${url} → ${res.status}`);
+  return res;
+}
+
+export async function editOriginal(env, interaction, body) {
+  await call(`${webhookUrl(env, interaction)}/messages/@original`, 'PATCH', body);
+}
+
+export async function sendEphemeralFollowup(env, interaction, content) {
+  await call(webhookUrl(env, interaction), 'POST', { content, flags: EPHEMERAL });
+  await call(`${webhookUrl(env, interaction)}/messages/@original`, 'DELETE');
+}
+
+// 取指令參數；有 subcommand 時從 options[0].options 找
+export function getOption(interaction, name) {
+  let opts = interaction.data?.options ?? [];
+  if (opts.length && opts[0].type === 1) opts = opts[0].options ?? [];
+  return opts.find((o) => o.name === name)?.value;
+}
+
+export const getSubcommand = (interaction) => {
+  const first = interaction.data?.options?.[0];
+  return first?.type === 1 ? first.name : undefined;
+};

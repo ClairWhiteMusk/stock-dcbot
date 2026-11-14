@@ -1,0 +1,50 @@
+import { verifyKey } from 'discord-interactions';
+import { isAllowed } from './auth.js';
+import { getUserId, ephemeral, deferred, pong, editOriginal, sendEphemeralFollowup } from './discord.js';
+
+const ERROR_MESSAGES = {};
+const DEFAULT_ERROR = '查詢失敗，請稍後再試';
+
+export function errorMessage(err) {
+  return ERROR_MESSAGES[err?.message] ?? DEFAULT_ERROR;
+}
+
+export function createWorker(handlers) {
+  return {
+    async fetch(request, env, ctx) {
+      if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+
+      const body = await request.text();
+      const sig = request.headers.get('X-Signature-Ed25519');
+      const ts = request.headers.get('X-Signature-Timestamp');
+      const valid = sig && ts && (await verifyKey(body, sig, ts, env.DISCORD_PUBLIC_KEY));
+      if (!valid) return new Response('Bad request signature', { status: 401 });
+
+      const interaction = JSON.parse(body);
+      if (interaction.type === 1) return pong();
+      if (interaction.type !== 2) return new Response('Unsupported', { status: 400 });
+
+      if (!isAllowed(getUserId(interaction), env)) return ephemeral('無權限使用這個機器人');
+
+      const handler = handlers[interaction.data?.name];
+      if (!handler) return ephemeral('未知指令');
+
+      const run = async () => {
+        try {
+          const result = await handler(interaction, env);
+          if (result.error) await sendEphemeralFollowup(env, interaction, result.error);
+          else await editOriginal(env, interaction, result);
+        } catch (err) {
+          console.error(err);
+          await sendEphemeralFollowup(env, interaction, errorMessage(err));
+        }
+      };
+      ctx.waitUntil(run());
+      return deferred();
+    },
+  };
+}
+
+export const handlers = {};
+
+export default createWorker(handlers);

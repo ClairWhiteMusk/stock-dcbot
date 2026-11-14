@@ -1,0 +1,25 @@
+{
+  "name": "stock-bot",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "deploy": "wrangler deploy",
+    "register": "node --env-file=.dev.vars scripts/register.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "discord-interactions": "^4.4.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0",
+    "wrangler": "^4.162.0"
+  },
+  "private": true
+}
