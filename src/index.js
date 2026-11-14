@@ -4,6 +4,7 @@ import { getUserId, ephemeral, deferred, pong, editOriginal, sendEphemeralFollow
 import { tw } from './commands/tw.js';
 import { us } from './commands/us.js';
 import { market } from './commands/market.js';
+import { watch } from './commands/watch.js';
 
 const ERROR_MESSAGES = {
   TWSE_UNAVAILABLE: '證交所資料暫時無法取得',
@@ -53,6 +54,6 @@ export function createWorker(handlers) {
   };
 }
 
-export const handlers = { tw, us, market };
+export const handlers = { tw, us, market, watch };
 
 export default createWorker(handlers);

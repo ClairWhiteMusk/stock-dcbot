@@ -38,7 +38,9 @@ export function listEmbed(title, quotes, now) {
   return {
     title,
     description: quotes
-      .map((q) => `${label(q, ' ')}　${formatNumber(q.price)}　${arrow(q.change)} ${signedPct(q.changePercent)}`)
+      .map((q) => (q.missing
+        ? `${label(q, ' ')}　—`
+        : `${label(q, ' ')}　${formatNumber(q.price)}　${arrow(q.change)} ${signedPct(q.changePercent)}`))
       .join('\n'),
     color: COLOR_FLAT,
   };

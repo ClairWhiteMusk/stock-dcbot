@@ -44,3 +44,6 @@ test('listEmbed 每檔一行', () => {
 test('listEmbed 美股名稱跟代號一樣時只寫一次', () => {
   expect(listEmbed('x', [us], TW_OPEN).description).toBe('AAPL　231.50　▲ +0.52%');
 });
+test('listEmbed 查不到報價的那一行顯示 —', () => {
+  expect(listEmbed('x', [{ symbol: '2330', name: '台積電', missing: true }], TW_OPEN).description).toBe('台積電 2330　—');
+});
