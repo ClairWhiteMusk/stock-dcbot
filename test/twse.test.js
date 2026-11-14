@@ -19,7 +19,7 @@ test('解析一般報價', async () => {
   const [q] = await fetchTwQuotes([{ code: '2330', market: 'tse' }]);
   expect(q).toEqual({
     symbol: '2330', name: '台積電', price: 1050, change: 15, changePercent: 1.45,
-    volume: 23456, time: new Date(1794551400000), noTrade: false, market: 'tw',
+    volume: 23456, time: new Date(1794551400000), noTrade: false, estimated: false, market: 'tw',
   });
 });
 
@@ -88,4 +88,32 @@ test('空清單不發請求', async () => {
   const f = mockFetch([]);
   expect(await fetchTwQuotes([])).toEqual([]);
   expect(f).not.toHaveBeenCalled();
+});
+
+test('今天已經有成交、但這次快照沒有成交價（集合競價）時，用最佳買價，不算尚無成交', async () => {
+  mockFetch([[/mis\.twse/, () => json({ msgArray: [{ ...tsmc, z: '-', o: '1040.0000', b: '1048.0000_1047.0000_', a: '1049.0000_' }] })]]);
+  const [q] = await fetchTwQuotes([{ code: '2330', market: 'tse' }]);
+  expect(q.price).toBe(1048);
+  expect(q.change).toBe(13);
+  expect(q.noTrade).toBe(false);
+  expect(q.estimated).toBe(true);
+});
+
+test('集合競價沒有買價時用賣價', async () => {
+  mockFetch([[/mis\.twse/, () => json({ msgArray: [{ ...tsmc, z: '-', o: '1040.0000', b: '-', a: '1049.0000_' }] })]]);
+  const [q] = await fetchTwQuotes([{ code: '2330', market: 'tse' }]);
+  expect(q.price).toBe(1049);
+});
+
+test('今天還沒開出（o 不是數字）時才算尚無成交', async () => {
+  mockFetch([[/mis\.twse/, () => json({ msgArray: [{ ...tsmc, z: '-', o: '-', b: '1048.0000_' }] })]]);
+  const [q] = await fetchTwQuotes([{ code: '2330', market: 'tse' }]);
+  expect(q.noTrade).toBe(true);
+  expect(q.price).toBe(1035);
+});
+
+test('有成交價時 estimated 是 false', async () => {
+  mockFetch([[/mis\.twse/, () => json({ msgArray: [tsmc] })]]);
+  const [q] = await fetchTwQuotes([{ code: '2330', market: 'tse' }]);
+  expect(q.estimated).toBe(false);
 });

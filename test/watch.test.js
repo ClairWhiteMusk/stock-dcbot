@@ -124,10 +124,31 @@ test('list 某檔美股失敗時那一行顯示 —，其他照常', async () =>
 test('list 台股整批失敗時台股每行顯示 —', async () => {
   env.STOCK_KV.store.set('watch:111', JSON.stringify([{ market: 'tw', code: '2330', twMarket: 'tse', name: '台積電' }]));
   vi.mocked(fetchTwQuotes).mockRejectedValue(new Error('TWSE_UNAVAILABLE'));
-  expect((await watch(sub('list'), env, NOW)).embeds[0].description).toBe('台積電 2330　—');
+  expect((await watch(sub('list'), env, NOW)).embeds[0].description.split('\n')[0]).toBe('台積電 2330　—');
 });
 
 test('預設匯出的 worker 註冊了 watch', async () => {
   const { handlers } = await import('../src/index.js');
   expect(handlers.watch).toBe(watch);
+});
+
+test('list 台股整批失敗時加註台股資料暫時無法取得', async () => {
+  env.STOCK_KV.store.set('watch:111', JSON.stringify([{ market: 'tw', code: '2330', twMarket: 'tse', name: '台積電' }]));
+  vi.mocked(fetchTwQuotes).mockRejectedValue(new Error('TWSE_UNAVAILABLE'));
+  const lines = (await watch(sub('list'), env, NOW)).embeds[0].description.split('\n');
+  expect(lines).toEqual(['台積電 2330　—', '台股資料暫時無法取得']);
+});
+
+test('list 美股遇到 429 時加註查詢太頻繁', async () => {
+  env.STOCK_KV.store.set('watch:111', JSON.stringify([{ market: 'us', code: 'AAPL' }]));
+  vi.mocked(fetchUsQuote).mockRejectedValue(new Error('FINNHUB_RATE_LIMIT'));
+  const lines = (await watch(sub('list'), env, NOW)).embeds[0].description.split('\n');
+  expect(lines[1]).toBe('美股查詢太頻繁，請一分鐘後再試');
+});
+
+test('list 美股其他錯誤時加註美股資料暫時無法取得', async () => {
+  env.STOCK_KV.store.set('watch:111', JSON.stringify([{ market: 'us', code: 'AAPL' }]));
+  vi.mocked(fetchUsQuote).mockRejectedValue(new Error('FINNHUB_UNAVAILABLE'));
+  const lines = (await watch(sub('list'), env, NOW)).embeds[0].description.split('\n');
+  expect(lines[1]).toBe('美股資料暫時無法取得');
 });

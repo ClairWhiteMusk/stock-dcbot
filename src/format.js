@@ -14,11 +14,15 @@ const color = (change) => (change > 0 ? COLOR_UP : change < 0 ? COLOR_DOWN : COL
 const signedPct = (p) => `${p > 0 ? '+' : ''}${p.toFixed(2)}%`;
 const label = (q, sep) => (q.name && q.name !== q.symbol ? `${q.name}${sep}${q.symbol}` : q.symbol);
 
+const isOpen = (market, now) => (market === 'us' ? isUsMarketOpen(now) : isTwMarketOpen(now));
+
 function marketStatus(q, now) {
   if (q.noTrade) return '尚無成交，顯示昨收';
-  const open = q.market === 'us' ? isUsMarketOpen(now) : isTwMarketOpen(now);
-  return open ? '盤中' : '已收盤';
+  if (!isOpen(q.market, now)) return '已收盤';
+  return q.estimated ? '盤中・暫無即時成交價，以最佳買賣價估計' : '盤中';
 }
+
+const rowNote = (q) => (q.noTrade ? '（尚無成交）' : q.estimated ? '（估）' : '');
 
 export function quoteEmbed(q, now) {
   const fields = [];
@@ -35,13 +39,19 @@ export function quoteEmbed(q, now) {
 }
 
 export function listEmbed(title, quotes, now) {
-  return {
+  const embed = {
     title,
     description: quotes
       .map((q) => (q.missing
         ? `${label(q, ' ')}　—`
-        : `${label(q, ' ')}　${formatNumber(q.price)}　${arrow(q.change)} ${signedPct(q.changePercent)}`))
+        : `${label(q, ' ')}　${formatNumber(q.price)}　${arrow(q.change)} ${signedPct(q.changePercent)}${rowNote(q)}`))
       .join('\n'),
     color: COLOR_FLAT,
   };
+  const markets = new Set(quotes.filter((q) => !q.missing).map((q) => q.market));
+  const status = [['tw', '台股'], ['us', '美股']]
+    .filter(([m]) => markets.has(m))
+    .map(([m, name]) => `${name} ${isOpen(m, now) ? '盤中' : '已收盤'}`);
+  if (status.length) embed.footer = { text: status.join('｜') };
+  return embed;
 }

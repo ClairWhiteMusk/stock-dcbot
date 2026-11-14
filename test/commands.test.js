@@ -84,6 +84,13 @@ test('/market 台股失敗時仍顯示美股，並加註台股無法取得', asy
   expect(lines[3]).toBe('台股資料暫時無法取得');
 });
 
+test('/market footer 同時有市場狀態和 ETF 說明', async () => {
+  vi.mocked(fetchTwQuotes).mockResolvedValue(twIdx);
+  vi.mocked(fetchUsQuote).mockImplementation(async (s) => etf(s));
+  const footer = (await market({ data: { name: 'market' } }, env, NOW)).embeds[0].footer.text;
+  expect(footer).toBe('台股 盤中｜美股 已收盤\n美股以 ETF 代表：DIA＝道瓊、QQQ＝那斯達克、SPY＝S&P 500');
+});
+
 test('/market 美股其中一檔失敗時加註美股無法取得', async () => {
   vi.mocked(fetchTwQuotes).mockResolvedValue(twIdx);
   vi.mocked(fetchUsQuote).mockImplementation(async (s) => { if (s === 'QQQ') throw new Error('FINNHUB_RATE_LIMIT'); return etf(s); });

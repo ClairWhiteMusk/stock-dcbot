@@ -68,18 +68,27 @@ test('未知指令回只有自己看得到的訊息', async () => {
   expect(body.data.flags).toBe(64);
 });
 
-test('handler 回傳 error 時送只有自己看得到的後續訊息，並刪掉原訊息', async () => {
+test('handler 回傳 error 時先刪掉原訊息，再送只有自己看得到的後續訊息', async () => {
   const f = mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
   const ctx = makeCtx();
   await createWorker({ tw: async () => ({ error: '找不到「X」' }) }).fetch(req(cmd('111')), env, ctx);
   await Promise.all(ctx.p);
   const [u1, i1] = f.mock.calls[0];
-  expect(u1).toBe('https://discord.com/api/v10/webhooks/app/tok');
-  expect(i1.method).toBe('POST');
-  expect(JSON.parse(i1.body)).toEqual({ content: '找不到「X」', flags: 64 });
+  expect(u1).toBe('https://discord.com/api/v10/webhooks/app/tok/messages/@original');
+  expect(i1.method).toBe('DELETE');
   const [u2, i2] = f.mock.calls[1];
-  expect(u2).toBe('https://discord.com/api/v10/webhooks/app/tok/messages/@original');
-  expect(i2.method).toBe('DELETE');
+  expect(u2).toBe('https://discord.com/api/v10/webhooks/app/tok');
+  expect(i2.method).toBe('POST');
+  expect(JSON.parse(i2.body)).toEqual({ content: '找不到「X」', flags: 64 });
+});
+
+test('刪除原訊息失敗時改成把錯誤寫進原訊息，不會什麼都沒有', async () => {
+  const f = mockFetch([[/discord\.com/, (url, init) => new Response(null, { status: init.method === 'DELETE' ? 500 : 200 })]]);
+  const ctx = makeCtx();
+  await createWorker({ tw: async () => ({ error: '找不到「X」' }) }).fetch(req(cmd('111')), env, ctx);
+  await Promise.all(ctx.p);
+  expect(f.mock.calls.map((c) => c[1].method)).toEqual(['DELETE', 'PATCH']);
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ content: '找不到「X」' });
 });
 
 test('handler 丟出例外時送「查詢失敗」', async () => {
@@ -87,7 +96,7 @@ test('handler 丟出例外時送「查詢失敗」', async () => {
   const ctx = makeCtx();
   await createWorker({ tw: async () => { throw new Error('boom'); } }).fetch(req(cmd('111')), env, ctx);
   await Promise.all(ctx.p);
-  expect(JSON.parse(f.mock.calls[0][1].body).content).toBe('查詢失敗，請稍後再試');
+  expect(JSON.parse(f.mock.calls[1][1].body).content).toBe('查詢失敗，請稍後再試');
 });
 
 test('run() 遇到 TWSE_UNAVAILABLE 時送出只有自己看得到的對應訊息', async () => {
@@ -95,7 +104,7 @@ test('run() 遇到 TWSE_UNAVAILABLE 時送出只有自己看得到的對應訊�
   const ctx = makeCtx();
   await createWorker({ tw: async () => { throw new Error('TWSE_UNAVAILABLE'); } }).fetch(req(cmd('111')), env, ctx);
   await Promise.all(ctx.p);
-  expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ content: '證交所資料暫時無法取得', flags: 64 });
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ content: '證交所資料暫時無法取得', flags: 64 });
 });
 
 test('run() 遇到 FINNHUB_RATE_LIMIT 時提示一分鐘後再試', async () => {
@@ -103,7 +112,7 @@ test('run() 遇到 FINNHUB_RATE_LIMIT 時提示一分鐘後再試', async () => 
   const ctx = makeCtx();
   await createWorker({ tw: async () => { throw new Error('FINNHUB_RATE_LIMIT'); } }).fetch(req(cmd('111')), env, ctx);
   await Promise.all(ctx.p);
-  expect(JSON.parse(f.mock.calls[0][1].body).content).toBe('美股查詢太頻繁，請一分鐘後再試');
+  expect(JSON.parse(f.mock.calls[1][1].body).content).toBe('美股查詢太頻繁，請一分鐘後再試');
 });
 
 test('預設匯出的 worker 註冊了 tw、us、market', async () => {

@@ -22,6 +22,7 @@ export async function market(interaction, env, now = new Date()) {
   if (twFailed) notes.push('台股資料暫時無法取得');
   if (usFailed) notes.push('美股資料暫時無法取得');
   if (notes.length) embed.description += `\n${notes.join('\n')}`;
-  embed.footer = { text: '美股以 ETF 代表：DIA＝道瓊、QQQ＝那斯達克、SPY＝S&P 500' };
+  const etfNote = '美股以 ETF 代表：DIA＝道瓊、QQQ＝那斯達克、SPY＝S&P 500';
+  embed.footer = { text: embed.footer ? `${embed.footer.text}\n${etfNote}` : etfNote };
   return { embeds: [embed] };
 }

@@ -26,9 +26,15 @@ export async function editOriginal(env, interaction, body) {
   await call(`${webhookUrl(env, interaction)}/messages/@original`, 'PATCH', body);
 }
 
+// 延遲回應是公開的，第一則後續訊息可能會直接改寫它（flags 失效）。
+// 所以先刪掉公開的「思考中…」，再送只有自己看得到的訊息；刪除失敗時改成把錯誤寫進原訊息，至少看得到。
 export async function sendEphemeralFollowup(env, interaction, content) {
+  const del = await call(`${webhookUrl(env, interaction)}/messages/@original`, 'DELETE');
+  if (!del.ok) {
+    await editOriginal(env, interaction, { content });
+    return;
+  }
   await call(webhookUrl(env, interaction), 'POST', { content, flags: EPHEMERAL });
-  await call(`${webhookUrl(env, interaction)}/messages/@original`, 'DELETE');
 }
 
 // 取指令參數；有 subcommand 時從 options[0].options 找

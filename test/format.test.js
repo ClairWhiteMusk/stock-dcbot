@@ -47,3 +47,22 @@ test('listEmbed 美股名稱跟代號一樣時只寫一次', () => {
 test('listEmbed 查不到報價的那一行顯示 —', () => {
   expect(listEmbed('x', [{ symbol: '2330', name: '台積電', missing: true }], TW_OPEN).description).toBe('台積電 2330　—');
 });
+
+test('estimated 時 footer 顯示暫無成交價、以最佳買賣價估計', () => {
+  expect(quoteEmbed({ ...up, estimated: true }, TW_OPEN).footer.text).toBe('盤中・暫無即時成交價，以最佳買賣價估計');
+});
+test('listEmbed footer 標示各市場狀態（台北 10:00：台股盤中、美股已收盤）', () => {
+  expect(listEmbed('x', [up, us], TW_OPEN).footer.text).toBe('台股 盤中｜美股 已收盤');
+});
+test('listEmbed 只有台股時只標台股', () => {
+  expect(listEmbed('x', [up], TW_CLOSED).footer.text).toBe('台股 已收盤');
+});
+test('listEmbed 尚無成交的那一行加註', () => {
+  expect(listEmbed('x', [{ ...up, noTrade: true }], TW_OPEN).description).toBe('台積電 2330　1,050.00　▲ +1.45%（尚無成交）');
+});
+test('listEmbed 估計價的那一行加註', () => {
+  expect(listEmbed('x', [{ ...up, estimated: true }], TW_OPEN).description).toBe('台積電 2330　1,050.00　▲ +1.45%（估）');
+});
+test('listEmbed 只有查不到的行時沒有 footer', () => {
+  expect(listEmbed('x', [{ symbol: '2330', name: '台積電', missing: true }], TW_OPEN).footer).toBeUndefined();
+});

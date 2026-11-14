@@ -57,7 +57,16 @@ async function list(interaction, env, now) {
 
   const rows = items.map((i) =>
     quotes.get(`${i.market}:${i.code}`) ?? { symbol: i.code, name: i.name ?? i.code, missing: true });
-  return { embeds: [listEmbed('我的自選股', rows, now)] };
+  const embed = listEmbed('我的自選股', rows, now);
+
+  // 資料來源失敗時說明原因，免得使用者以為是程式壞了
+  const notes = [];
+  if (twRes.status === 'rejected') notes.push('台股資料暫時無法取得');
+  const usErrors = usRes.filter((r) => r.status === 'rejected').map((r) => r.reason?.message);
+  if (usErrors.includes('FINNHUB_RATE_LIMIT')) notes.push('美股查詢太頻繁，請一分鐘後再試');
+  else if (usErrors.length) notes.push('美股資料暫時無法取得');
+  if (notes.length) embed.description += `\n${notes.join('\n')}`;
+  return { embeds: [embed] };
 }
 
 export async function watch(interaction, env, now = new Date()) {

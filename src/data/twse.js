@@ -5,11 +5,29 @@ const INDEX_CODES = new Set(['t00', 'o00']);
 
 const unavailable = () => new Error('TWSE_UNAVAILABLE');
 
+const num = (v) => {
+  const n = Number(String(v ?? '').split('_')[0]);
+  return v && v !== '-' && Number.isFinite(n) && n > 0 ? n : NaN;
+};
+
 function toQuote(row) {
   const prev = Number(row.y);
-  const last = row.z && row.z !== '-' ? Number(row.z) : NaN;
-  const noTrade = !Number.isFinite(last);
-  const price = noTrade ? prev : last;
+  const last = num(row.z);
+  const tradedToday = Number.isFinite(num(row.o));
+  // 沒有成交價：今天還沒開出 → 用昨收；已經開出（例如收盤前集合競價）→ 用最佳買價或賣價估計
+  const bidAsk = Number.isFinite(num(row.b)) ? num(row.b) : num(row.a);
+  let price = last;
+  let noTrade = false;
+  let estimated = false;
+  if (!Number.isFinite(last)) {
+    if (tradedToday && Number.isFinite(bidAsk)) {
+      price = bidAsk;
+      estimated = true;
+    } else {
+      price = prev;
+      noTrade = true;
+    }
+  }
   const change = round2(price - prev);
   return {
     symbol: row.c,
@@ -20,6 +38,7 @@ function toQuote(row) {
     volume: INDEX_CODES.has(row.c) || row.v == null ? null : Number(row.v),
     time: row.tlong ? new Date(Number(row.tlong)) : null,
     noTrade,
+    estimated,
     market: 'tw',
   };
 }
