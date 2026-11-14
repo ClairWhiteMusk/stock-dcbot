@@ -89,3 +89,24 @@ test('handler 丟出例外時送「查詢失敗」', async () => {
   await Promise.all(ctx.p);
   expect(JSON.parse(f.mock.calls[0][1].body).content).toBe('查詢失敗，請稍後再試');
 });
+
+test('run() 遇到 TWSE_UNAVAILABLE 時送出只有自己看得到的對應訊息', async () => {
+  const f = mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
+  const ctx = makeCtx();
+  await createWorker({ tw: async () => { throw new Error('TWSE_UNAVAILABLE'); } }).fetch(req(cmd('111')), env, ctx);
+  await Promise.all(ctx.p);
+  expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ content: '證交所資料暫時無法取得', flags: 64 });
+});
+
+test('run() 遇到 FINNHUB_RATE_LIMIT 時提示一分鐘後再試', async () => {
+  const f = mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
+  const ctx = makeCtx();
+  await createWorker({ tw: async () => { throw new Error('FINNHUB_RATE_LIMIT'); } }).fetch(req(cmd('111')), env, ctx);
+  await Promise.all(ctx.p);
+  expect(JSON.parse(f.mock.calls[0][1].body).content).toBe('美股查詢太頻繁，請一分鐘後再試');
+});
+
+test('預設匯出的 worker 註冊了 tw、us、market', async () => {
+  const { handlers } = await import('../src/index.js');
+  expect(Object.keys(handlers)).toEqual(expect.arrayContaining(['tw', 'us', 'market']));
+});
