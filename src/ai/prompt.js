@@ -54,7 +54,8 @@ function parsePart(part, allowed) {
   if (!allowed.includes(verdict)) return null;
   let note = typeof part.note === 'string' ? part.note.trim() : '';
   if (verdict !== 'none' && !note) return null;
-  if (note.length > MAX_NOTE) note = note.slice(0, MAX_NOTE) + '…';
+  const chars = Array.from(note); // 用字元切，不會把 emoji 切成一半
+  if (chars.length > MAX_NOTE) note = chars.slice(0, MAX_NOTE).join('') + '…';
   return { verdict, note };
 }
 

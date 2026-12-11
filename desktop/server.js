@@ -69,7 +69,9 @@ export function createDesktopServer({ token, upstream, model, timeoutMs = 300000
     try {
       const result = parseVerdict(await askModel({ upstream, model, timeoutMs }, job.messages));
       if (!result) throw new Error('模型回傳的格式無法解析');
-      await editOriginal(env, interaction, { embeds: [buildCard(result, job.card, 'local')] });
+      if (!(await editOriginal(env, interaction, { embeds: [buildCard(result, job.card, 'local')] }))) {
+        throw new Error('Discord 拒絕更新');
+      }
       outcome = 'ok';
     } catch (err) {
       reason = err?.name === 'TimeoutError' ? '逾時' : (err?.message ?? String(err));

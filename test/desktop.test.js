@@ -16,6 +16,7 @@ let discord; // 送到 Discord 的請求
 let upstreamCalls; // 模型上游收到的 body
 let upstreamHandler; // (req, res, body) => void
 let servers;
+let discordStatus; // (method) => status
 
 const listen = (server) => new Promise((r) => server.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${server.address().port}`)));
 
@@ -56,12 +57,13 @@ beforeEach(() => {
   discord = [];
   upstreamCalls = [];
   servers = [];
+  discordStatus = () => 200;
   upstreamHandler = modelReply(OK);
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.stubGlobal('fetch', async (url, init) => {
     if (String(url).startsWith('https://discord.com')) {
       discord.push({ url: String(url), method: init.method, body: init.body ? JSON.parse(init.body) : undefined });
-      return new Response(null, { status: 200 });
+      return new Response(null, { status: discordStatus(init.method) });
     }
     return realFetch(url, init);
   });
@@ -176,4 +178,13 @@ test('log 不包含訊息內容和權杖', async () => {
   expect(logged).toMatch(/ok/);
   expect(logged).not.toContain('tok');
   expect(logged).not.toContain('台積電');
+});
+
+test('Discord 拒絕更新卡片時當作失敗，改送失敗訊息', async () => {
+  discordStatus = (method) => (method === 'PATCH' ? 400 : 200);
+  const { url, done } = await startDesktop({ upstream: await startUpstream() });
+  await post(url, JOB);
+  expect(await done).toBe('failed');
+  expect(discord.map((d) => d.method)).toEqual(['PATCH', 'DELETE', 'POST']);
+  expect(discord[2].body).toEqual({ content: '桌機模型判斷失敗，請再試一次', flags: 64 });
 });

@@ -141,3 +141,12 @@ test('預設匯出的 worker 註冊了查證', async () => {
   const { handlers } = await import('../src/index.js');
   expect(handlers['查證']).toBeTypeOf('function');
 });
+
+test('更新結果失敗時（例如卡片被 Discord 拒絕）改送只有自己看得到的查詢失敗', async () => {
+  const f = mockFetch([[/discord\.com/, (url, init) => new Response(null, { status: init.method === 'PATCH' ? 400 : 200 })]]);
+  const ctx = makeCtx();
+  await createWorker({ tw: async () => ({ embeds: [{ title: 'x' }] }) }).fetch(req(cmd('111')), env, ctx);
+  await Promise.all(ctx.p);
+  expect(f.mock.calls.map((c) => c[1].method)).toEqual(['PATCH', 'DELETE', 'POST']);
+  expect(JSON.parse(f.mock.calls[2][1].body)).toEqual({ content: '查詢失敗，請稍後再試', flags: 64 });
+});

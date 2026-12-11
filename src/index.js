@@ -45,7 +45,9 @@ export function createWorker(handlers) {
           const result = await handler(interaction, env);
           if (result.handedOff) return; // 桌機程式會自己更新訊息
           if (result.error) await sendEphemeralFollowup(env, interaction, result.error);
-          else await editOriginal(env, interaction, result);
+          else if (!(await editOriginal(env, interaction, result))) {
+            await sendEphemeralFollowup(env, interaction, DEFAULT_ERROR);
+          }
         } catch (err) {
           console.error(err);
           await sendEphemeralFollowup(env, interaction, errorMessage(err));

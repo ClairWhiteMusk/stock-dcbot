@@ -22,8 +22,10 @@ async function call(url, method, body) {
   return res;
 }
 
+// 回傳 Discord 是否接受這次更新
 export async function editOriginal(env, interaction, body) {
-  await call(`${webhookUrl(env, interaction)}/messages/@original`, 'PATCH', body);
+  const res = await call(`${webhookUrl(env, interaction)}/messages/@original`, 'PATCH', body);
+  return res.ok;
 }
 
 // 延遲回應是公開的，第一則後續訊息可能會直接改寫它（flags 失效）。

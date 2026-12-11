@@ -27,7 +27,8 @@ const line = (labels, part) => (part.note ? `${labels[part.verdict]} — ${part.
 
 export function buildCardContext(interaction, msg, facts) {
   const flat = msg.content.trim().replace(/\s*\n+\s*/g, ' ');
-  const excerpt = flat.length > MAX_EXCERPT ? flat.slice(0, MAX_EXCERPT) + '…' : flat;
+  const chars = Array.from(flat); // 用字元切，不會把 emoji 切成一半
+  const excerpt = chars.length > MAX_EXCERPT ? chars.slice(0, MAX_EXCERPT).join('') + '…' : flat;
   const guild = interaction.guild_id ?? '@me';
   const channel = msg.channel_id ?? interaction.channel_id;
   return { excerpt, link: `https://discord.com/channels/${guild}/${channel}/${msg.id}`, facts };

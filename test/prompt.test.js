@@ -95,4 +95,9 @@ describe('parseVerdict', () => {
     const r = parseVerdict(verdictJson({ verdict: 'wrong', note: '字'.repeat(201) }, { verdict: 'none' }));
     expect(r.fact.note).toBe('字'.repeat(200) + '…');
   });
+
+  test('note 截斷時不會把 emoji 切成一半', () => {
+    const r = parseVerdict(verdictJson({ verdict: 'wrong', note: '字'.repeat(199) + '😀😀' }, { verdict: 'none' }));
+    expect(r.fact.note).toBe('字'.repeat(199) + '😀…');
+  });
 });

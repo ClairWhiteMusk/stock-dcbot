@@ -85,3 +85,8 @@ test('buildCardContext 摘要的換行改成空白，避免引用格式跑掉', 
 test('buildCardContext 私訊連結用 @me', () => {
   expect(buildCardContext({ channel_id: 'c1' }, msg('x'), []).link).toBe('https://discord.com/channels/@me/c1/m1');
 });
+
+test('buildCardContext 截斷時不會把 emoji 切成一半', () => {
+  const ctx = buildCardContext({ guild_id: 'g1' }, msg('字'.repeat(99) + '😀x'), []);
+  expect(ctx.excerpt).toBe('字'.repeat(99) + '😀…');
+});
