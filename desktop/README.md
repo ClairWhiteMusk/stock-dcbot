@@ -41,6 +41,16 @@ ollama list
 
 **LM Studio**：到 Developer（開發者）分頁，按 Start Server 啟動本機伺服器（預設 port 1234），模型名稱就是載入的模型 ID。
 
+**Basalt／Basalt-Ada**：用 `bin/basalt serve --config basalt_config.json` 啟動（或開著它的網頁介面），伺服器的 port 看 `basalt_config.json` 裡的 `server.port`（範例是 8080）。在 PowerShell 查模型名稱：
+
+```powershell
+(Invoke-RestMethod http://127.0.0.1:8080/v1/models).data | Select-Object id
+```
+
+列出來的 `id` 就是模型名稱（設定檔裡有 `alias` 時就是 alias）。
+
+其他支援 OpenAI 格式（`/v1/chat/completions`）的本機伺服器也可以用，方法一樣：把 `UPSTREAM_URL` 設成它的網址，`LOCAL_AI_MODEL` 設成 `/v1/models` 列出的名稱。
+
 ## 4. 產生密碼
 
 ```bash
@@ -67,7 +77,12 @@ node desktop/server.js
 PROXY_TOKEN="<密碼>" LOCAL_AI_MODEL="<模型名稱>" node desktop/server.js
 ```
 
-用 LM Studio 的話多加一個設定：`UPSTREAM_URL=http://127.0.0.1:1234`（PowerShell 寫成 `$env:UPSTREAM_URL="http://127.0.0.1:1234"`）。
+預設連到 Ollama（`http://127.0.0.1:11434`）。用其他程式時多加一個 `UPSTREAM_URL` 設定：
+
+- LM Studio：`http://127.0.0.1:1234`
+- Basalt：`http://127.0.0.1:8080`（或你設定的 port）
+
+PowerShell 寫成 `$env:UPSTREAM_URL="http://127.0.0.1:8080"`，macOS／Linux 加在指令前面：`UPSTREAM_URL=http://127.0.0.1:8080`。
 
 看到「查證桌機程式已啟動」就成功了。之後每次查證會印一行結果，例如 `ok 23.4s`；不會印出訊息內容。
 
