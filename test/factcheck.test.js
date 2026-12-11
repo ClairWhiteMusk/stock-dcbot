@@ -82,3 +82,11 @@ test('台股清單掛掉時照常查證', async () => {
   await expect(factcheck(interaction('台積電好強'), env, NOW)).resolves.toEqual({ handedOff: true });
   expect(buildFacts).toHaveBeenCalledWith(env, [], NOW);
 });
+
+test('送出的工作帶 kind factcheck 和 query（截斷後的文字）', async () => {
+  const long = '台'.repeat(600);
+  await factcheck(interaction(long), env, NOW);
+  const job = env.FACTCHECK_QUEUE.send.mock.calls[0][0];
+  expect(job.kind).toBe('factcheck');
+  expect(job.query).toBe('台'.repeat(500));
+});

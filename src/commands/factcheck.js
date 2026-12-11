@@ -19,7 +19,7 @@ export async function factcheck(interaction, env, now = new Date()) {
   const messages = buildMessages(text, facts, now);
   const card = buildCardContext(interaction, msg, facts);
 
-  const job = { applicationId: env.DISCORD_APPLICATION_ID, interactionToken: interaction.token, messages, card };
+  const job = { kind: 'factcheck', query: text, applicationId: env.DISCORD_APPLICATION_ID, interactionToken: interaction.token, messages, card };
   if (await dispatchToDesktop(env, job)) return { handedOff: true };
 
   try {

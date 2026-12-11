@@ -17,6 +17,11 @@ export const COMMANDS = [
       { name: 'list', description: '列出自選股報價', type: SUB },
     ],
   },
+  {
+    name: 'ask',
+    description: '問 AI 問題（會先查報價和搜尋網路）',
+    options: [{ name: 'question', description: '你的問題', type: STRING, required: true, max_length: 300 }],
+  },
   // 訊息指令（右鍵 → 應用程式），沒有 description 和參數
   { name: '查證', type: MESSAGE },
 ];

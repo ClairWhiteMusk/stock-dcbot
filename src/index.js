@@ -6,6 +6,7 @@ import { us } from './commands/us.js';
 import { market } from './commands/market.js';
 import { watch } from './commands/watch.js';
 import { factcheck } from './commands/factcheck.js';
+import { ask } from './commands/ask.js';
 import { runCloudJob as defaultRunCloudJob } from './factcheck/cloudjob.js';
 
 const ERROR_MESSAGES = {
@@ -23,7 +24,7 @@ export function errorMessage(err) {
 
 export function createWorker(handlers, { runCloudJob = defaultRunCloudJob } = {}) {
   return {
-    // 線上模型的查證工作（wrangler.toml 的 queues.consumers）
+    // 線上模型的查證／問答工作（wrangler.toml 的 queues.consumers）
     async queue(batch, env) {
       for (const message of batch.messages) {
         await runCloudJob(env, message.body);
@@ -68,6 +69,6 @@ export function createWorker(handlers, { runCloudJob = defaultRunCloudJob } = {}
   };
 }
 
-export const handlers = { tw, us, market, watch, 查證: factcheck };
+export const handlers = { tw, us, market, watch, ask, 查證: factcheck };
 
 export default createWorker(handlers);

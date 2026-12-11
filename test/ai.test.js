@@ -79,12 +79,17 @@ describe('dispatchToDesktop', () => {
     const f = mockFetch([[/desk\.ts\.net/, () => new Response('{"accepted":true}', { status: 202 })]]);
     await expect(dispatchToDesktop(env, job)).resolves.toBe(true);
     const [url, init] = f.mock.calls[0];
-    expect(url).toBe('https://desk.ts.net/jobs');
+    expect(url).toBe('https://desk.ts.net/v2/jobs');
     expect(init.method).toBe('POST');
     expect(init.headers.Authorization).toBe('Bearer secret-token');
     expect(init.headers['content-type']).toBe('application/json');
     expect(JSON.parse(init.body)).toEqual(job);
     expect(init.signal).toBeDefined();
+  });
+
+  test('舊版桌機對 /v2/jobs 回 404 時算沒交出去', async () => {
+    mockFetch([[/desk\.ts\.net/, () => new Response('{"error":"not found"}', { status: 404 })]]);
+    await expect(dispatchToDesktop(env, job)).resolves.toBe(false);
   });
 
   test('沒設定網址時回 false 且不發請求', async () => {

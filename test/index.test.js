@@ -161,3 +161,9 @@ test('佇列裡的每個查證工作都交給 runCloudJob 處理並確認收到'
   expect(runCloudJob.mock.calls[0][0]).toBe(env);
   expect(msgs.every((m) => m.ack.mock.calls.length === 1)).toBe(true);
 });
+
+test('預設匯出的 worker 註冊了 ask', async () => {
+  const { handlers } = await import('../src/index.js');
+  const { ask } = await import('../src/commands/ask.js');
+  expect(handlers.ask).toBe(ask);
+});
