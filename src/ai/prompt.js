@@ -33,7 +33,7 @@ const timeFormat = new Intl.DateTimeFormat('en-CA', {
   hourCycle: 'h23',
 });
 
-function taipeiTime(now) {
+export function taipeiTime(now) {
   const p = Object.fromEntries(timeFormat.formatToParts(now).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
 }
