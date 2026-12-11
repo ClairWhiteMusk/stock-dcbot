@@ -61,3 +61,11 @@ test('連錯誤訊息都送不出去時不丟錯', async () => {
   f.mockImplementation(async () => { throw new TypeError('network'); });
   await expect(runCloudJob(env, JOB)).resolves.toBeUndefined();
 });
+
+test('ask 工作做成回答卡片', async () => {
+  askCloud.mockResolvedValue('{"answer":"好"}');
+  await runCloudJob(env, { ...JOB, kind: 'ask', card: { question: 'q', facts: [] } });
+  const patch = calls().find((c) => c.method === 'PATCH');
+  expect(patch.body.embeds[0].title).toBe('💬 q');
+  expect(patch.body.embeds[0].description).toBe('好');
+});
