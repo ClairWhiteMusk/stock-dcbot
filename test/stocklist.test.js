@@ -80,3 +80,35 @@ test('沒有任何資料時丟出 STOCKLIST_UNAVAILABLE', async () => {
   mockFetch([[/./, () => { throw new TypeError('network'); }]]);
   await expect(getStockList({ STOCK_KV: fakeKV() }, NOW)).rejects.toThrow('STOCKLIST_UNAVAILABLE');
 });
+
+test('櫃買中心連不到時，用證交所清單加上快取裡的上櫃股票', async () => {
+  const kv = fakeKV({ stocklist: JSON.stringify({ updatedAt: 0, items: list }) });
+  mockFetch([
+    [/openapi\.twse/, () => json(twseRows)],
+    [/tpex\.org\.tw/, () => { throw new Error('TimeoutError'); }],
+  ]);
+  const items = await getStockList({ STOCK_KV: kv }, NOW);
+  expect(items).toEqual([
+    { code: '2330', name: '台積電', market: 'tse' },
+    { code: '6488', name: '環球晶', market: 'otc' },
+  ]);
+  expect(JSON.parse(kv.store.get('stocklist'))).toEqual({ updatedAt: NOW.getTime(), items });
+});
+
+test('櫃買中心連不到又沒有快取時，只回上市股票', async () => {
+  const kv = fakeKV();
+  mockFetch([
+    [/openapi\.twse/, () => json(twseRows)],
+    [/tpex\.org\.tw/, () => new Response('down', { status: 503 })],
+  ]);
+  expect(await getStockList({ STOCK_KV: kv }, NOW)).toEqual([{ code: '2330', name: '台積電', market: 'tse' }]);
+});
+
+test('downloadList 兩邊都抓得到時回傳完整清單', async () => {
+  const { downloadList } = await import('../src/data/stocklist.js');
+  mockFetch(routes());
+  expect(await downloadList()).toEqual([
+    { code: '2330', name: '台積電', market: 'tse' },
+    { code: '6488', name: '環球晶', market: 'otc' },
+  ]);
+});

@@ -33,6 +33,12 @@ npm run deploy
 npm run register
 ```
 
+更新台股清單（新股票上櫃後找不到時）：
+
+```bash
+npm run seed-stocklist
+```
+
 跑測試：
 
 ```bash
@@ -43,4 +49,5 @@ npm test
 
 - 台股：證交所 MIS 即時報價（非正式 API，約 5 秒延遲）
 - 台股代號／名稱清單：證交所、櫃買中心 OpenAPI，每 24 小時更新一次，存在 KV
+  - 櫃買中心常常不回應 Cloudflare 的連線，這時會沿用上次存的上櫃清單。有新股票上櫃、`/tw` 卻找不到時，在這台電腦執行一次 `npm run seed-stocklist`，它會從這裡下載完整清單再上傳
 - 美股：Finnhub 免費版（每分鐘 60 次）

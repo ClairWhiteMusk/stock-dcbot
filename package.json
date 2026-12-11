@@ -8,7 +8,8 @@
   "scripts": {
     "test": "vitest run",
     "deploy": "wrangler deploy",
-    "register": "node --env-file=.dev.vars scripts/register.js"
+    "register": "node --env-file=.dev.vars scripts/register.js",
+    "seed-stocklist": "node scripts/seed-stocklist.js"
   },
   "keywords": [],
   "author": "",
