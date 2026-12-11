@@ -1,7 +1,10 @@
 import { test, expect } from 'vitest';
 import { isAllowed } from '../src/auth.js';
 
-test('允許名單內的人可以用', () => expect(isAllowed('111', { ALLOWED_USER_IDS: '111, 222' })).toBe(true));
-test('名單外的人不行', () => expect(isAllowed('333', { ALLOWED_USER_IDS: '111,222' })).toBe(false));
-test('名單是空的時候誰都不行', () => expect(isAllowed('111', { ALLOWED_USER_IDS: '' })).toBe(false));
-test('沒設定名單時誰都不行', () => expect(isAllowed('111', {})).toBe(false));
+const env = { DISCORD_GUILD_ID: 'g1' };
+
+test('指定伺服器裡的任何人都可以用', () => expect(isAllowed({ guild_id: 'g1', member: { user: { id: '999' } } }, env)).toBe(true));
+test('其他伺服器不行', () => expect(isAllowed({ guild_id: 'g2' }, env)).toBe(false));
+test('私訊（沒有伺服器）不行', () => expect(isAllowed({ user: { id: '111' } }, env)).toBe(false));
+test('沒設定伺服器 ID 時誰都不行', () => expect(isAllowed({ guild_id: 'g1' }, {})).toBe(false));
+test('伺服器 ID 前後有空白也能比對', () => expect(isAllowed({ guild_id: 'g1' }, { DISCORD_GUILD_ID: ' g1 ' })).toBe(true));

@@ -1,6 +1,6 @@
 import { verifyKey } from 'discord-interactions';
 import { isAllowed } from './auth.js';
-import { getUserId, ephemeral, deferred, pong, editOriginal, sendEphemeralFollowup } from './discord.js';
+import { ephemeral, deferred, pong, editOriginal, sendEphemeralFollowup } from './discord.js';
 import { tw } from './commands/tw.js';
 import { us } from './commands/us.js';
 import { market } from './commands/market.js';
@@ -35,7 +35,7 @@ export function createWorker(handlers) {
       if (interaction.type === 1) return pong();
       if (interaction.type !== 2) return new Response('Unsupported', { status: 400 });
 
-      if (!isAllowed(getUserId(interaction), env)) return ephemeral('無權限使用這個機器人');
+      if (!isAllowed(interaction, env)) return ephemeral('無權限使用這個機器人');
 
       const handler = handlers[interaction.data?.name];
       if (!handler) return ephemeral('未知指令');

@@ -5,13 +5,14 @@ const { verifyKey } = await import('discord-interactions');
 const { createWorker } = await import('../src/index.js');
 const { mockFetch } = await import('./helpers.js');
 
-const env = { ALLOWED_USER_IDS: '111', DISCORD_PUBLIC_KEY: 'pk', DISCORD_APPLICATION_ID: 'app' };
+const env = { DISCORD_GUILD_ID: 'g1', DISCORD_PUBLIC_KEY: 'pk', DISCORD_APPLICATION_ID: 'app' };
 const req = (body) => new Request('https://bot.test/', {
   method: 'POST',
   headers: { 'X-Signature-Ed25519': 'sig', 'X-Signature-Timestamp': 'ts' },
   body: JSON.stringify(body),
 });
-const cmd = (userId, name = 'tw') => ({ type: 2, token: 'tok', member: { user: { id: userId } }, data: { name } });
+// userId '333' 代表從別的伺服器來的請求
+const cmd = (userId, name = 'tw') => ({ type: 2, token: 'tok', guild_id: userId === '333' ? 'other' : 'g1', member: { user: { id: userId } }, data: { name } });
 const makeCtx = () => { const p = []; return { p, waitUntil: vi.fn((x) => p.push(x)) }; };
 
 beforeEach(() => { vi.mocked(verifyKey).mockResolvedValue(true); vi.unstubAllGlobals(); });
@@ -32,7 +33,7 @@ test('PING 回 type 1', async () => {
   expect(await res.json()).toEqual({ type: 1 });
 });
 
-test('名單外的人收到只有自己看得到的無權限訊息', async () => {
+test('別的伺服器的人收到只有自己看得到的無權限訊息', async () => {
   const res = await createWorker({ tw: vi.fn() }).fetch(req(cmd('333')), env, makeCtx());
   const body = await res.json();
   expect(body.type).toBe(4);
@@ -40,15 +41,15 @@ test('名單外的人收到只有自己看得到的無權限訊息', async () =>
   expect(body.data.content).toContain('無權限');
 });
 
-test('私訊裡（interaction.user）也能辨識使用者', async () => {
-  const handler = vi.fn(async () => ({ embeds: [] }));
-  mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
+test('私訊裡用不了', async () => {
+  const handler = vi.fn();
   const res = await createWorker({ tw: handler }).fetch(
     req({ type: 2, token: 'tok', user: { id: '111' }, data: { name: 'tw' } }), env, makeCtx());
-  expect((await res.json()).type).toBe(5);
+  expect((await res.json()).data.content).toContain('無權限');
+  expect(handler).not.toHaveBeenCalled();
 });
 
-test('名單內的人下指令時先回 type 5，再 PATCH 補上結果', async () => {
+test('伺服器裡的人下指令時先回 type 5，再 PATCH 補上結果', async () => {
   const handler = vi.fn(async () => ({ embeds: [{ title: 'x' }] }));
   const f = mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
   const ctx = makeCtx();

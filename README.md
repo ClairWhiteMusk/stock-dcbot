@@ -11,14 +11,14 @@
 | `/market` | 加權指數、櫃買指數，以及 DIA／QQQ／SPY（代表道瓊、那斯達克、S&P 500） |
 | `/watch add <代號>`、`/watch remove <代號>`、`/watch list` | 個人自選股，每人最多 20 檔 |
 
-只有 `ALLOWED_USER_IDS` 裡的人能用，其他人只會看到「無權限」。
+只有在 `DISCORD_GUILD_ID` 指定的伺服器裡才能用，伺服器裡的每個人都可以用；其他伺服器和私訊只會看到「無權限」。
 
 ## 常用操作
 
-增減允許名單（ID 用逗號分隔，存檔後立即生效，不用重新部署）：
+更換使用的伺服器（存檔後立即生效，不用重新部署；記得也要重新註冊指令）：
 
 ```bash
-npx wrangler secret put ALLOWED_USER_IDS
+npx wrangler secret put DISCORD_GUILD_ID
 ```
 
 修改程式後重新部署：
