@@ -4,11 +4,11 @@ compatibility_date = "2024-09-23"
 
 [[kv_namespaces]]
 binding = "STOCK_KV"
-id = "" # Task 8：執行 npx wrangler kv namespace create STOCK_KV 後填入
+id = "320b7b5cc17548a2a89bf64d6f304115"
 
 [ai]
 binding = "AI"
 
 [vars]
-CLOUD_AI_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8"
+CLOUD_AI_MODEL = "@cf/qwen/qwen3.8-27b"
 # 桌機網址和密碼用 secret 設定：npx wrangler secret put LOCAL_AI_URL / LOCAL_AI_TOKEN

@@ -4,7 +4,7 @@ import { dispatchToDesktop } from '../src/ai/dispatch.js';
 import { mockFetch } from './helpers.js';
 
 const MESSAGES = [{ role: 'user', content: 'hi' }];
-const cloudEnv = (run) => ({ CLOUD_AI_MODEL: '@cf/qwen/qwen3-30b-a3b-fp8', AI: { run: vi.fn(run) } });
+const cloudEnv = (run) => ({ CLOUD_AI_MODEL: '@cf/qwen/qwen3.8-27b', AI: { run: vi.fn(run) } });
 
 afterEach(() => {
   vi.useRealTimers();
@@ -16,19 +16,17 @@ describe('askCloud', () => {
     const env = cloudEnv(async () => ({ response: '{"a":1}' }));
     await expect(askCloud(env, MESSAGES)).resolves.toBe('{"a":1}');
     const [model, input] = env.AI.run.mock.calls[0];
-    expect(model).toBe('@cf/qwen/qwen3-30b-a3b-fp8');
+    expect(model).toBe('@cf/qwen/qwen3.8-27b');
     expect(input.messages).toHaveLength(1);
     expect(input.max_tokens).toBe(1500);
   });
 
-  test('在最後一則 user 訊息加上 /no_think 關掉思考模式，不改到傳入的 messages', async () => {
+  test('思考強度設成 low，messages 原封不動傳給模型', async () => {
     const env = cloudEnv(async () => ({ response: 'ok' }));
-    const messages = [{ role: 'system', content: 's' }, { role: 'user', content: 'hi' }];
-    await askCloud(env, messages);
-    const sent = env.AI.run.mock.calls[0][1].messages;
-    expect(sent[0]).toEqual({ role: 'system', content: 's' });
-    expect(sent[1]).toEqual({ role: 'user', content: 'hi\n\n/no_think' });
-    expect(messages[1].content).toBe('hi');
+    await askCloud(env, MESSAGES);
+    const input = env.AI.run.mock.calls[0][1];
+    expect(input.reasoning_effort).toBe('low');
+    expect(input.messages).toBe(MESSAGES);
   });
 
   test('response 已經是物件時轉回 JSON 字串', async () => {
