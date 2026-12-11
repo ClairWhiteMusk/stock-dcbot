@@ -1,5 +1,6 @@
 const STRING = 3;
 const SUB = 1;
+const MESSAGE = 3;
 
 const symbolOpt = (description) => ({ name: 'symbol', description, type: STRING, required: true });
 
@@ -16,4 +17,6 @@ export const COMMANDS = [
       { name: 'list', description: '列出自選股報價', type: SUB },
     ],
   },
+  // 訊息指令（右鍵 → 應用程式），沒有 description 和參數
+  { name: '查證', type: MESSAGE },
 ];

@@ -5,12 +5,14 @@ import { tw } from './commands/tw.js';
 import { us } from './commands/us.js';
 import { market } from './commands/market.js';
 import { watch } from './commands/watch.js';
+import { factcheck } from './commands/factcheck.js';
 
 const ERROR_MESSAGES = {
   TWSE_UNAVAILABLE: '證交所資料暫時無法取得',
   STOCKLIST_UNAVAILABLE: '台股清單暫時無法取得，請稍後再試',
   FINNHUB_RATE_LIMIT: '美股查詢太頻繁，請一分鐘後再試',
   FINNHUB_UNAVAILABLE: '美股資料暫時無法取得',
+  AI_UNAVAILABLE: 'AI 暫時無法使用，請稍後再試',
 };
 const DEFAULT_ERROR = '查詢失敗，請稍後再試';
 
@@ -41,6 +43,7 @@ export function createWorker(handlers) {
       const run = async () => {
         try {
           const result = await handler(interaction, env);
+          if (result.handedOff) return; // 桌機程式會自己更新訊息
           if (result.error) await sendEphemeralFollowup(env, interaction, result.error);
           else await editOriginal(env, interaction, result);
         } catch (err) {
@@ -54,6 +57,6 @@ export function createWorker(handlers) {
   };
 }
 
-export const handlers = { tw, us, market, watch };
+export const handlers = { tw, us, market, watch, 查證: factcheck };
 
 export default createWorker(handlers);

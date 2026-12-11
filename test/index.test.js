@@ -119,3 +119,25 @@ test('預設匯出的 worker 註冊了 tw、us、market', async () => {
   const { handlers } = await import('../src/index.js');
   expect(Object.keys(handlers)).toEqual(expect.arrayContaining(['tw', 'us', 'market']));
 });
+
+test('結果是 handedOff 時不更新也不刪除原訊息', async () => {
+  const f = mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
+  const ctx = makeCtx();
+  const res = await createWorker({ 查證: async () => ({ handedOff: true }) }).fetch(req(cmd('111', '查證')), env, ctx);
+  expect((await res.json()).type).toBe(5);
+  await Promise.all(ctx.p);
+  expect(f).not.toHaveBeenCalled();
+});
+
+test('run() 遇到 AI_UNAVAILABLE 時送出 AI 暫時無法使用', async () => {
+  const f = mockFetch([[/discord\.com/, () => new Response(null, { status: 200 })]]);
+  const ctx = makeCtx();
+  await createWorker({ 查證: async () => { throw new Error('AI_UNAVAILABLE'); } }).fetch(req(cmd('111', '查證')), env, ctx);
+  await Promise.all(ctx.p);
+  expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ content: 'AI 暫時無法使用，請稍後再試', flags: 64 });
+});
+
+test('預設匯出的 worker 註冊了查證', async () => {
+  const { handlers } = await import('../src/index.js');
+  expect(handlers['查證']).toBeTypeOf('function');
+});

@@ -105,8 +105,9 @@ test('/market 兩邊都失敗時回傳 error', async () => {
   expect((await market({ data: { name: 'market' } }, env, NOW)).error).toBe('大盤資料暫時無法取得，請稍後再試');
 });
 
-test('指令定義包含四個指令，watch 有三個 subcommand', () => {
-  expect(COMMANDS.map((c) => c.name)).toEqual(['tw', 'us', 'market', 'watch']);
+test('指令定義包含四個斜線指令和訊息指令「查證」，watch 有三個 subcommand', () => {
+  expect(COMMANDS.map((c) => c.name)).toEqual(['tw', 'us', 'market', 'watch', '查證']);
+  expect(COMMANDS.at(-1)).toEqual({ name: '查證', type: 3 });
   const watch = COMMANDS.find((c) => c.name === 'watch');
   expect(watch.options.map((o) => [o.name, o.type])).toEqual([['add', 1], ['remove', 1], ['list', 1]]);
   expect(COMMANDS.find((c) => c.name === 'tw').options[0]).toMatchObject({ name: 'symbol', type: 3, required: true });
