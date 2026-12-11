@@ -17,8 +17,23 @@ describe('askCloud', () => {
     await expect(askCloud(env, MESSAGES)).resolves.toBe('{"a":1}');
     const [model, input] = env.AI.run.mock.calls[0];
     expect(model).toBe('@cf/qwen/qwen3-30b-a3b-fp8');
-    expect(input.messages).toBe(MESSAGES);
+    expect(input.messages).toHaveLength(1);
     expect(input.max_tokens).toBe(1500);
+  });
+
+  test('在最後一則 user 訊息加上 /no_think 關掉思考模式，不改到傳入的 messages', async () => {
+    const env = cloudEnv(async () => ({ response: 'ok' }));
+    const messages = [{ role: 'system', content: 's' }, { role: 'user', content: 'hi' }];
+    await askCloud(env, messages);
+    const sent = env.AI.run.mock.calls[0][1].messages;
+    expect(sent[0]).toEqual({ role: 'system', content: 's' });
+    expect(sent[1]).toEqual({ role: 'user', content: 'hi\n\n/no_think' });
+    expect(messages[1].content).toBe('hi');
+  });
+
+  test('response 已經是物件時轉回 JSON 字串', async () => {
+    const env = cloudEnv(async () => ({ response: { fact: { verdict: 'none' } } }));
+    await expect(askCloud(env, MESSAGES)).resolves.toBe('{"fact":{"verdict":"none"}}');
   });
 
   test('回傳 OpenAI 格式時也能取到內容', async () => {
