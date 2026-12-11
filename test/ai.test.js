@@ -18,14 +18,14 @@ describe('askCloud', () => {
     const [model, input] = env.AI.run.mock.calls[0];
     expect(model).toBe('@cf/qwen/qwen3.8-27b');
     expect(input.messages).toHaveLength(1);
-    expect(input.max_tokens).toBe(1500);
   });
 
-  test('思考強度設成 low，messages 原封不動傳給模型', async () => {
+  test('思考強度設成 medium，messages 原封不動傳給模型', async () => {
     const env = cloudEnv(async () => ({ response: 'ok' }));
     await askCloud(env, MESSAGES);
     const input = env.AI.run.mock.calls[0][1];
-    expect(input.reasoning_effort).toBe('low');
+    expect(input.reasoning_effort).toBe('medium');
+    expect(input.max_tokens).toBe(4000);
     expect(input.messages).toBe(MESSAGES);
   });
 
@@ -47,6 +47,18 @@ describe('askCloud', () => {
   test('回傳空內容時丟 CLOUD_AI_UNAVAILABLE', async () => {
     const env = cloudEnv(async () => ({ response: '' }));
     await expect(askCloud(env, MESSAGES)).rejects.toThrow('CLOUD_AI_UNAVAILABLE');
+  });
+
+  test('預設最多等 120 秒', async () => {
+    vi.useFakeTimers();
+    const env = cloudEnv(() => new Promise(() => {}));
+    let settled = false;
+    const p = askCloud(env, MESSAGES).catch(() => { settled = true; });
+    await vi.advanceTimersByTimeAsync(119000);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1000);
+    await p;
+    expect(settled).toBe(true);
   });
 
   test('超過指定時間時丟 CLOUD_AI_UNAVAILABLE', async () => {

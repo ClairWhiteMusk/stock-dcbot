@@ -151,3 +151,13 @@ test('更新結果失敗時（例如卡片被 Discord 拒絕）改送只有自�
   expect(f.mock.calls.map((c) => c[1].method)).toEqual(['PATCH', 'DELETE', 'POST']);
   expect(JSON.parse(f.mock.calls[2][1].body)).toEqual({ content: '查詢失敗，請稍後再試', flags: 64 });
 });
+
+test('佇列裡的每個查證工作都交給 runCloudJob 處理並確認收到', async () => {
+  const runCloudJob = vi.fn(async () => {});
+  const worker = createWorker({}, { runCloudJob });
+  const msgs = [{ body: { a: 1 }, ack: vi.fn() }, { body: { a: 2 }, ack: vi.fn() }];
+  await worker.queue({ messages: msgs }, env);
+  expect(runCloudJob.mock.calls.map((c) => c[1])).toEqual([{ a: 1 }, { a: 2 }]);
+  expect(runCloudJob.mock.calls[0][0]).toBe(env);
+  expect(msgs.every((m) => m.ack.mock.calls.length === 1)).toBe(true);
+});

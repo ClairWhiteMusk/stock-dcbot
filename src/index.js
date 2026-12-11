@@ -6,6 +6,7 @@ import { us } from './commands/us.js';
 import { market } from './commands/market.js';
 import { watch } from './commands/watch.js';
 import { factcheck } from './commands/factcheck.js';
+import { runCloudJob as defaultRunCloudJob } from './factcheck/cloudjob.js';
 
 const ERROR_MESSAGES = {
   TWSE_UNAVAILABLE: '證交所資料暫時無法取得',
@@ -20,8 +21,16 @@ export function errorMessage(err) {
   return ERROR_MESSAGES[err?.message] ?? DEFAULT_ERROR;
 }
 
-export function createWorker(handlers) {
+export function createWorker(handlers, { runCloudJob = defaultRunCloudJob } = {}) {
   return {
+    // 線上模型的查證工作（wrangler.toml 的 queues.consumers）
+    async queue(batch, env) {
+      for (const message of batch.messages) {
+        await runCloudJob(env, message.body);
+        message.ack();
+      }
+    },
+
     async fetch(request, env, ctx) {
       if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
 

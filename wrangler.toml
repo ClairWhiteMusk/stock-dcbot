@@ -12,3 +12,14 @@ binding = "AI"
 [vars]
 CLOUD_AI_MODEL = "@cf/qwen/qwen3.8-27b"
 # 桌機網址和密碼用 secret 設定：npx wrangler secret put LOCAL_AI_URL / LOCAL_AI_TOKEN
+
+# 線上模型的查證工作放進佇列，在背景處理（不受回覆 Discord 後 30 秒的限制）
+[[queues.producers]]
+queue = "factcheck-jobs"
+binding = "FACTCHECK_QUEUE"
+
+[[queues.consumers]]
+queue = "factcheck-jobs"
+max_batch_size = 1     # 一次處理一個，彼此不用互等
+max_batch_timeout = 0  # 收到就馬上處理，不等湊批
+max_retries = 0        # 失敗時已經送出錯誤訊息，重試會重複扣額度

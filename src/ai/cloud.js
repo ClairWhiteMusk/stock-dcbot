@@ -7,15 +7,15 @@ function contentOf(result) {
   return value && typeof value === 'object' ? JSON.stringify(value) : value;
 }
 
-export async function askCloud(env, messages, timeoutMs = 18000) {
+export async function askCloud(env, messages, timeoutMs = 120000) {
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => reject(fail()), timeoutMs);
   });
   try {
     const result = await Promise.race([
-      // 線上模型只有約 10～18 秒；qwen3.8 預設最高思考強度要將近 30 秒，low 實測 11～13 秒
-      env.AI.run(env.CLOUD_AI_MODEL, { messages, temperature: 0.2, max_tokens: 1500, reasoning_effort: 'low' }),
+      // 在佇列裡執行，不受 30 秒限制；medium 實測約 27 秒以上，判斷比 low 完整
+      env.AI.run(env.CLOUD_AI_MODEL, { messages, temperature: 0.2, max_tokens: 4000, reasoning_effort: 'medium' }),
       timeout,
     ]);
     const content = contentOf(result);
