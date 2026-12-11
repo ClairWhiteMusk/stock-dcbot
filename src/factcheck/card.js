@@ -23,7 +23,11 @@ const FOOTERS = {
 
 const MAX_EXCERPT = 100;
 
-const line = (labels, part) => (part.note ? `${labels[part.verdict]} — ${part.note}` : labels[part.verdict]);
+// 把 [文字](網址) 拆成「文字 (網址)」：卡片是公開的，不能讓訊息或模型藏一個偽裝的連結
+const defang = (s) => s.replace(/\[([^\]]*)\]\(([^)]*)\)/g, '$1 ($2)');
+
+const line = (labels, part) =>
+  part.note ? `${labels[part.verdict]} — ${defang(part.note)}` : labels[part.verdict];
 
 export function buildCardContext(interaction, msg, facts) {
   const flat = msg.content.trim().replace(/\s*\n+\s*/g, ' ');
@@ -41,7 +45,7 @@ export function buildCard(result, ctx, source) {
     { name: '推論', value: line(LOGIC_LABELS, result.logic) },
   ];
   if (ctx.facts.length) fields.push({ name: '參考數據', value: ctx.facts.join('\n') });
-  fields.push({ name: '原訊息', value: `> ${ctx.excerpt}\n[查看原訊息](${ctx.link})` });
+  fields.push({ name: '原訊息', value: `> ${defang(ctx.excerpt)}\n[查看原訊息](${ctx.link})` });
   return {
     title: '🔍 查證結果',
     color: COLOR_BY_SEVERITY[severity],

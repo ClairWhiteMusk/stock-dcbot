@@ -90,3 +90,10 @@ test('buildCardContext 截斷時不會把 emoji 切成一半', () => {
   const ctx = buildCardContext({ guild_id: 'g1' }, msg('字'.repeat(99) + '😀x'), []);
   expect(ctx.excerpt).toBe('字'.repeat(99) + '😀…');
 });
+
+test('note 和摘要裡的偽裝連結會被拆開，看得到真正的網址', () => {
+  const e = buildCard(r('wrong', '[點此領獎](https://evil.example)', 'none', ''), { ...CTX, excerpt: '看 [官網](https://evil.example/x)' }, 'local');
+  expect(field(e, '事實').value).toBe('❌ 錯誤 — 點此領獎 (https://evil.example)');
+  expect(field(e, '原訊息').value).toContain('> 看 官網 (https://evil.example/x)');
+  expect(JSON.stringify(e.fields.slice(0, 1))).not.toContain('](');
+});

@@ -40,7 +40,7 @@ function taipeiTime(now) {
 
 export function buildMessages(text, facts, now) {
   const factLines = facts.length ? facts.map((f) => `- ${f}`).join('\n') : '（無）';
-  const safe = text.replaceAll('</message>', '<\\/message>');
+  const safe = text.replace(/<\/\s*message\s*>/gi, '<\\/message>');
   const user = `現在時間：${taipeiTime(now)}（台北）\n\n參考數據：\n${factLines}\n\n<message>${safe}</message>`;
   return [
     { role: 'system', content: SYSTEM },
