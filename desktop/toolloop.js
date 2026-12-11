@@ -98,9 +98,11 @@ export async function runWithSearch({ chat, search, messages, kind, query, deadl
         if (!calls.length && typeof reply?.content === 'string' && reply.content.includes('<tool_call>')) {
           throw new Fallback('工具呼叫是文字形式');
         }
+        if (calls.length && !reply?.content) throw new Fallback('最後一輪還在呼叫工具');
         return { raw: reply?.content ?? '', search: { status: status(), results } };
       }
-      const picked = calls.slice(0, MAX_CALLS_PER_ROUND);
+      // 沒有 id 的呼叫補上，tool 回應才對得起來
+      const picked = calls.slice(0, MAX_CALLS_PER_ROUND).map((c, i) => (c?.id ? c : { ...c, id: `call_${round}_${i}` }));
       const queries = picked.map(parseCall); // 有任何一個不合格就整個退回
       convo.push({ role: 'assistant', content: reply.content ?? null, tool_calls: picked });
       for (let i = 0; i < picked.length; i += 1) {

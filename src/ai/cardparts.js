@@ -1,7 +1,15 @@
 // 查證和 /ask 卡片共用的零件。Worker 和桌機程式共用，不能用到 Workers 專屬 API。
 
 // 把 [文字](網址) 拆成「文字 (網址)」：卡片是公開的，不能讓訊息、模型或網頁藏一個偽裝的連結
-export const defang = (s) => s.replace(/\[([^\]]*)\]\(([^)]*)\)/g, '$1 ($2)');
+// 巢狀的 [[a](b)](網址) 拆一次還會剩一個連結，所以拆到沒有變化為止，最後再把殘留的 "](" 斷開
+export function defang(s) {
+  let prev;
+  do {
+    prev = s;
+    s = s.replace(/\[([^\]]*)\]\(([^)]*)\)/g, '$1 ($2)');
+  } while (s !== prev);
+  return s.replace(/\]\s*\(/g, '] (');
+}
 
 // 用字元切，不會把 emoji 切成一半
 export function truncate(s, max) {

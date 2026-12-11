@@ -147,3 +147,29 @@ test('factcheck 的搜尋說明多一句 correct／wrong 判準，ask 沒有', (
   expect(ak).toContain('"sources"');
   expect(SEARCH_TOOL.function.parameters.required).toEqual(['query']);
 });
+
+test('tool_call 沒有 id 時補上，tool 訊息對得起來', async () => {
+  const noId = { type: 'function', function: { name: 'web_search', arguments: '{"query":"a"}' } };
+  const chat = vi.fn()
+    .mockResolvedValueOnce({ tool_calls: [noId, { ...noId }] })
+    .mockResolvedValueOnce({ content: '{"answer":"a"}' });
+  await run(chat, vi.fn(async () => RESULTS));
+  const msgs = chat.mock.calls[1][0].messages;
+  const ids = msgs.at(-3).tool_calls.map((c) => c.id);
+  expect(ids.every(Boolean)).toBe(true);
+  expect(new Set(ids).size).toBe(2);
+  expect([msgs.at(-2).tool_call_id, msgs.at(-1).tool_call_id]).toEqual(ids);
+});
+
+test('最後一輪還是回 tool_calls 且沒有內容：退路 B', async () => {
+  const chat = vi.fn()
+    .mockResolvedValueOnce({ tool_calls: [call('c1', { query: 'a' })] })
+    .mockResolvedValueOnce({ tool_calls: [call('c2', { query: 'b' })] })
+    .mockResolvedValueOnce({ tool_calls: [call('c3', { query: 'c' })] })
+    .mockResolvedValueOnce({ content: '', tool_calls: [call('c4', { query: 'd' })] })
+    .mockResolvedValueOnce({ content: '{"answer":"B"}' });
+  const search = vi.fn(async () => RESULTS);
+  const r = await run(chat, search);
+  expect(search).toHaveBeenLastCalledWith('原始問題');
+  expect(r.raw).toBe('{"answer":"B"}');
+});

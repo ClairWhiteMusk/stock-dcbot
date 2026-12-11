@@ -32,3 +32,8 @@ test('truncate 用字元切', () => {
   expect(truncate('ab', 2)).toBe('ab');
   expect(defang('[a](b)')).toBe('a (b)');
 });
+
+test('巢狀中括號也拆得掉偽裝連結', () => {
+  expect(defang('[[a](b)](https://evil)')).not.toMatch(/\]\s*\(/);
+  expect(sourcesField([{ title: '[[a](b)](https://evil)', url: 'https://x.tw' }]).value).not.toMatch(/\]\(/);
+});
