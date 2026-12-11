@@ -7,6 +7,11 @@ const LIST = [
   { code: '6488', name: '環球晶', market: 'otc' },
   { code: '2303', name: '聯電', market: 'tse' },
   { code: '9999', name: '台積', market: 'tse' },
+  { code: '2002', name: '中鋼', market: 'tse' },
+  { code: '5347', name: '世界', market: 'otc' },
+  { code: '2455', name: '全新', market: 'tse' },
+  { code: '3443', name: '創意', market: 'tse' },
+  { code: '2317', name: '鴻海', market: 'tse' },
 ];
 const codes = (r) => r.map((s) => s.code);
 
@@ -65,4 +70,39 @@ test('混在英文單字裡的大寫不算', () => {
 
 test('最多 3 檔，照出現順序', () => {
   expect(codes(extractStocks('聯電 台積電 NVDA 環球晶', LIST))).toEqual(['2303', '2330', 'NVDA']);
+});
+
+test('年份後面有空白、小數點、區間時也不算股票', () => {
+  expect(extractStocks('2002 年的時候', LIST)).toEqual([]);
+  expect(extractStocks('股價 2002.5 元', LIST)).toEqual([]);
+  expect(extractStocks('2002-2008 金融海嘯', LIST)).toEqual([]);
+  expect(extractStocks('2002/2025 兩年', LIST)).toEqual([]);
+  expect(extractStocks('12.2002 這個數字', LIST)).toEqual([]);
+});
+
+test('代號後面接空白和一般文字時照樣算', () => {
+  expect(codes(extractStocks('2330 會漲嗎', LIST))).toEqual(['2330']);
+});
+
+test('單一字母、和數字相連的字母不算美股', () => {
+  expect(extractStocks('Q3 EPS 很好', LIST)).toEqual([]);
+  expect(extractStocks('T+2 交割', LIST)).toEqual([]);
+  expect(extractStocks('S&P 500 新高', LIST)).toEqual([]);
+  expect(extractStocks('5G 和 M2 貨幣', LIST)).toEqual([]);
+});
+
+test('科技縮寫不算美股', () => {
+  expect(extractStocks('IT 產業 GPU 和 CPU 需求、EV 跟 AR VR 還有 API', LIST)).toEqual([]);
+});
+
+test('兩個字的名稱出現在一般詞裡不算', () => {
+  expect(extractStocks('全世界都在買', LIST)).toEqual([]);
+  expect(extractStocks('全新的創意', LIST)).toEqual([]);
+});
+
+test('兩個字的名稱前後像在講股票時才算', () => {
+  expect(codes(extractStocks('鴻海漲停', LIST))).toEqual(['2317']);
+  expect(codes(extractStocks('我買了鴻海', LIST))).toEqual(['2317']);
+  expect(codes(extractStocks('鴻海、聯電今天都跌', LIST))).toEqual(['2317', '2303']);
+  expect(codes(extractStocks('中鋼 跌爛了', LIST))).toEqual(['2002']);
 });
