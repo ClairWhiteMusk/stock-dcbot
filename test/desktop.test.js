@@ -188,3 +188,93 @@ test('Discord 拒絕更新卡片時當作失敗，改送失敗訊息', async () 
   expect(discord.map((d) => d.method)).toEqual(['PATCH', 'DELETE', 'POST']);
   expect(discord[2].body).toEqual({ content: '桌機模型判斷失敗，請再試一次', flags: 64 });
 });
+
+const ASK_JOB = { ...JOB, kind: 'ask', query: '台積電營收', card: { question: '台積電營收如何', facts: [] } };
+const SEARCH_RESULTS = [{ title: '台積電 11 月營收', url: 'https://news.tw/1', content: '營收創新高' }];
+let searxCalls;
+
+async function startSearx(status = 200) {
+  searxCalls = [];
+  const s = http.createServer((req, res) => {
+    searxCalls.push(req.url);
+    res.writeHead(status, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ results: SEARCH_RESULTS }));
+  });
+  servers.push(s);
+  return listen(s);
+}
+
+// 第一次回工具呼叫，之後回 content
+const toolThenAnswer = (content) => {
+  let n = 0;
+  return (req, res) => {
+    n += 1;
+    res.writeHead(200, { 'content-type': 'application/json' });
+    const message = n === 1
+      ? { content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'web_search', arguments: '{"query":"台積電 11月營收"}' } }] }
+      : { content };
+    res.end(JSON.stringify({ choices: [{ message }] }));
+  };
+};
+
+test('POST /v2/jobs 的 ask 工作：做成回答卡片', async () => {
+  upstreamHandler = modelReply('{"answer":"營收創新高"}');
+  const { url, done } = await startDesktop({ upstream: await startUpstream() });
+  expect((await post(url, ASK_JOB, TOKEN, '/v2/jobs')).status).toBe(202);
+  expect(await done).toBe('ok');
+  const embed = discord[0].body.embeds[0];
+  expect(embed.title).toBe('💬 台積電營收如何');
+  expect(embed.description).toBe('營收創新高');
+  expect(embed.footer.text).toBe('由桌機模型回答・AI 回答僅供參考');
+});
+
+test('POST /jobs 沒有 kind 照舊當查證', async () => {
+  const { url, done } = await startDesktop({ upstream: await startUpstream() });
+  expect((await post(url, JOB, TOKEN, '/jobs')).status).toBe(202);
+  expect(await done).toBe('ok');
+  expect(discord[0].body.embeds[0].title).toBe('🔍 查證結果');
+});
+
+test('不認得的 kind 回 400', async () => {
+  const { url } = await startDesktop({ upstream: await startUpstream() });
+  expect((await post(url, { ...JOB, kind: 'x' }, TOKEN, '/v2/jobs')).status).toBe(400);
+  expect(upstreamCalls).toHaveLength(0);
+  expect(discord).toHaveLength(0);
+});
+
+test('沒有 searxngUrl 時不附工具', async () => {
+  const { url, done } = await startDesktop({ upstream: await startUpstream() });
+  await post(url, JOB, TOKEN, '/v2/jobs');
+  await done;
+  expect(upstreamCalls[0].body.tools).toBeUndefined();
+});
+
+test('有 searxngUrl：附 web_search 工具，搜尋後卡片有來源、footer 是已搜尋網路', async () => {
+  upstreamHandler = toolThenAnswer('{"answer":"營收創新高","sources":["https://news.tw/1","https://fake.tw"]}');
+  const searxngUrl = await startSearx();
+  const { url, done } = await startDesktop({ upstream: await startUpstream(), searxngUrl });
+  await post(url, ASK_JOB, TOKEN, '/v2/jobs');
+  expect(await done).toBe('ok');
+  expect(upstreamCalls[0].body.tools[0].function.name).toBe('web_search');
+  expect(searxCalls[0]).toContain('format=json');
+  const embed = discord[0].body.embeds[0];
+  expect(embed.fields.find((f) => f.name === '參考來源').value).toBe('台積電 11 月營收 — https://news.tw/1');
+  expect(embed.footer.text).toBe('由桌機模型回答・已搜尋網路・AI 回答僅供參考');
+});
+
+test('搜尋服務壞掉：照常回答，footer 註明搜尋服務沒有回應', async () => {
+  upstreamHandler = toolThenAnswer('{"answer":"不確定"}');
+  const searxngUrl = await startSearx(500);
+  const { url, done } = await startDesktop({ upstream: await startUpstream(), searxngUrl });
+  await post(url, ASK_JOB, TOKEN, '/v2/jobs');
+  expect(await done).toBe('ok');
+  expect(discord[0].body.embeds[0].footer.text).toBe('由桌機模型回答・搜尋服務沒有回應・AI 回答僅供參考');
+});
+
+test('ask 失敗時的訊息是「桌機模型回答失敗，請再試一次」', async () => {
+  upstreamHandler = modelReply('亂講');
+  const { url, done } = await startDesktop({ upstream: await startUpstream() });
+  await post(url, ASK_JOB, TOKEN, '/v2/jobs');
+  expect(await done).toBe('failed');
+  expect(discord.at(-1).body).toEqual({ content: '桌機模型回答失敗，請再試一次', flags: 64 });
+});

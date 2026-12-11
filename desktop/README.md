@@ -1,6 +1,6 @@
 # 桌機模型設定
 
-右鍵「查證」會優先把工作交給這台桌機上的 Qwen 模型。桌機沒開時，機器人會自動改用 Cloudflare 的線上模型，所以這份設定不做也能用，只是都會走線上模型（有每日額度限制）。
+右鍵「查證」和 `/ask` 會優先把工作交給這台桌機上的 Qwen 模型；設定 SearXNG 後（第 5 節後面的「網路搜尋」），模型還可以上網搜尋。桌機沒開時，機器人會自動改用 Cloudflare 的線上模型，所以這份設定不做也能用，只是都會走線上模型（有每日額度限制）。
 
 運作方式：
 
@@ -84,7 +84,32 @@ PROXY_TOKEN="<密碼>" LOCAL_AI_MODEL="<模型名稱>" node desktop/server.js
 
 PowerShell 寫成 `$env:UPSTREAM_URL="http://127.0.0.1:8080"`，macOS／Linux 加在指令前面：`UPSTREAM_URL=http://127.0.0.1:8080`。
 
-看到「查證桌機程式已啟動」就成功了。之後每次查證會印一行結果，例如 `ok 23.4s`；不會印出訊息內容。
+看到「查證桌機程式已啟動」就成功了。之後每次工作會印一行結果，例如 `ask ok 23.4s 搜尋:ok`；不會印出訊息內容。
+
+### 網路搜尋（SearXNG，選用）
+
+設定後，查證和 `/ask` 時模型可以自己決定要不要上網搜尋，卡片會附上參考來源。沒設定也能用，只是不會搜尋。
+
+1. **找到 SearXNG 的網址**：如果模型是透過 MCP 接 SearXNG，打開那個 MCP 的設定檔，找 `SEARXNG_URL`、`--url` 或類似的設定，例如 `http://127.0.0.1:8888`。
+2. **開啟 JSON 格式**：打開 SearXNG 的 `settings.yml`，在 `search:` 底下的 `formats:` 加上 `json`，然後重開 SearXNG：
+
+   ```yaml
+   search:
+     formats:
+       - html
+       - json
+   ```
+
+3. **確認可以用**（網址換成你的）：
+
+   ```powershell
+   Invoke-RestMethod "http://127.0.0.1:8888/search?q=test&format=json" | Select-Object -ExpandProperty results | Select-Object -First 3 title, url
+   ```
+
+   有列出結果就對了；出現 403 代表 JSON 格式還沒開。
+4. **啟動時多加一個設定**：PowerShell 寫成 `$env:SEARXNG_URL="http://127.0.0.1:8888"`，macOS／Linux 加在指令前面：`SEARXNG_URL=http://127.0.0.1:8888`。
+
+啟動時會試搜一次，印出「SearXNG 試搜成功」或失敗的原因。搜尋服務中途掛掉也不會讓查證失敗，模型會在沒有搜尋的情況下回答，卡片註明「搜尋服務沒有回應」。
 
 ## 6. 用 Tailscale 開放給機器人
 
@@ -114,6 +139,8 @@ npx wrangler secret put LOCAL_AI_TOKEN
    ```
    set PROXY_TOKEN=<密碼>
    set LOCAL_AI_MODEL=<模型名稱>
+   set UPSTREAM_URL=http://127.0.0.1:8080
+   set SEARXNG_URL=http://127.0.0.1:8888
    node desktop\server.js
    ```
 
