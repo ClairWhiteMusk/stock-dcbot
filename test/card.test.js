@@ -62,7 +62,7 @@ test('原訊息欄位有摘要和連結', () => {
 
 test('footer 依來源不同', () => {
   expect(buildCard(r('none', '', 'none', ''), CTX, 'local').footer.text).toBe('由桌機模型判斷・AI 判斷僅供參考');
-  expect(buildCard(r('none', '', 'none', ''), CTX, 'cloud').footer.text).toBe('目前使用線上模型（有每日額度限制）・AI 判斷僅供參考');
+  expect(buildCard(r('none', '', 'none', ''), CTX, 'cloud').footer.text).toBe('目前使用線上模型（有每日額度限制）・未搜尋網路・AI 判斷僅供參考');
 });
 
 const msg = (content) => ({ id: 'm1', channel_id: 'c1', content });
@@ -96,4 +96,11 @@ test('note 和摘要裡的偽裝連結會被拆開，看得到真正的網址', 
   expect(field(e, '事實').value).toBe('❌ 錯誤 — 點此領獎 (https://evil.example)');
   expect(field(e, '原訊息').value).toContain('> 看 官網 (https://evil.example/x)');
   expect(JSON.stringify(e.fields.slice(0, 1))).not.toContain('](');
+});
+
+test('有來源時在參考數據之後、原訊息之前加參考來源', () => {
+  const card = buildCard(r('correct', 'a', 'none', ''), CTX, 'local', { status: 'ok', sources: [{ title: 'T', url: 'https://x.tw' }] });
+  expect(card.fields.map((f) => f.name)).toEqual(['事實', '推論', '參考數據', '參考來源', '原訊息']);
+  expect(field(card, '參考來源').value).toBe('T — https://x.tw');
+  expect(card.footer.text).toBe('由桌機模型判斷・已搜尋網路・AI 判斷僅供參考');
 });

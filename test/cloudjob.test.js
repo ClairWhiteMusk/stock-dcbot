@@ -33,7 +33,7 @@ test('成功時用線上模型的結果更新原訊息，footer 註明額度限�
   const [patch] = calls();
   expect(patch.method).toBe('PATCH');
   expect(patch.url).toBe('https://discord.com/api/v10/webhooks/app1/tok/messages/@original');
-  expect(patch.body.embeds[0].footer.text).toBe('目前使用線上模型（有每日額度限制）・AI 判斷僅供參考');
+  expect(patch.body.embeds[0].footer.text).toBe('目前使用線上模型（有每日額度限制）・未搜尋網路・AI 判斷僅供參考');
   expect(patch.body.embeds[0].fields[1].value).toBe('❌ 不成立 — 不代表會漲');
 });
 

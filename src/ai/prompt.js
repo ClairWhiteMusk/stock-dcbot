@@ -59,6 +59,9 @@ function parsePart(part, allowed) {
   return { verdict, note };
 }
 
+// 模型列出的來源網址；只留字串，真假由桌機對照搜尋結果再過濾
+export const stringList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+
 export function parseVerdict(raw) {
   if (typeof raw !== 'string') return null;
   const text = raw.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '');
@@ -74,5 +77,5 @@ export function parseVerdict(raw) {
   const fact = parsePart(obj?.fact, FACT_VERDICTS);
   const logic = parsePart(obj?.logic, LOGIC_VERDICTS);
   if (!fact || !logic) return null;
-  return { fact, logic };
+  return { fact, logic, sources: stringList(obj.sources) };
 }

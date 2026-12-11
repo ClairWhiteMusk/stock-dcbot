@@ -50,6 +50,7 @@ describe('parseVerdict', () => {
     expect(parseVerdict(OK)).toEqual({
       fact: { verdict: 'correct', note: '營收確實創新高' },
       logic: { verdict: 'flawed', note: '營收創新高不代表股價會漲' },
+      sources: [],
     });
   });
 
@@ -87,6 +88,7 @@ describe('parseVerdict', () => {
     expect(parseVerdict(verdictJson({ verdict: 'none' }, { verdict: 'none', note: '' }))).toEqual({
       fact: { verdict: 'none', note: '' },
       logic: { verdict: 'none', note: '' },
+      sources: [],
     });
   });
 
@@ -105,4 +107,10 @@ describe('parseVerdict', () => {
     const r = parseVerdict(verdictJson({ verdict: 'wrong', note: '字'.repeat(199) + '😀😀' }, { verdict: 'none' }));
     expect(r.fact.note).toBe('字'.repeat(199) + '😀…');
   });
+});
+
+test('parseVerdict 帶出 sources，非字串丟掉', () => {
+  const raw = JSON.stringify({ fact: { verdict: 'correct', note: 'a' }, logic: { verdict: 'none', note: '' }, sources: ['https://a.tw', 3] });
+  expect(parseVerdict(raw).sources).toEqual(['https://a.tw']);
+  expect(parseVerdict(JSON.stringify({ fact: { verdict: 'none', note: '' }, logic: { verdict: 'none', note: '' } })).sources).toEqual([]);
 });
