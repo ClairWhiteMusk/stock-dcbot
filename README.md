@@ -25,13 +25,19 @@
 npx wrangler secret put DISCORD_GUILD_ID
 ```
 
-修改程式後重新部署：
+修改程式後 push 到 `main`，GitHub Actions 會自動跑測試、部署到 Cloudflare（[.github/workflows/deploy.yml](.github/workflows/deploy.yml)）。改到指令定義（`src/commands/definitions.js`）時也會自動重新註冊指令。測試沒過就不會部署，結果在 GitHub 的 Actions 頁面看。
+
+GitHub Actions 需要在 repo 的 Settings → Secrets and variables → Actions 設定這些 secret：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`DISCORD_APPLICATION_ID`、`DISCORD_GUILD_ID`、`DISCORD_BOT_TOKEN`。改了伺服器清單時，GitHub 上的 `DISCORD_GUILD_ID` 也要一起改。
+
+桌機程式（`desktop/`）不會自動更新：push 之後要在桌機上 `git pull`，再重開程式。
+
+手動部署（不經過 GitHub）：
 
 ```bash
 npm run deploy
 ```
 
-修改指令定義（`src/commands/definitions.js`）後重新註冊：
+手動重新註冊指令：
 
 ```bash
 npm run register
